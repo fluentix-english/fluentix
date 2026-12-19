@@ -1,13 +1,14 @@
-// Unpack the numbered app bundles, then start the FLUENTIX server.
+// Unpacks the app bundle (app.b64, app2.b64, app3.b64 ... joined in order) and starts FLUENTIX.
+const { execSync } = require('child_process');
 const fs = require('fs');
-const { execFileSync } = require('child_process');
 if (!fs.existsSync('server.js')) {
-  const bundleNumber = (name) => Number(name.match(/\d+/)?.[0] || 1);
-  const chunks = fs.readdirSync('.').filter((name) => /^app\d*\.b64$/.test(name));
-  chunks.sort((a, b) => bundleNumber(a) - bundleNumber(b));
-  const archive = Buffer.from(chunks.map((name) => fs.readFileSync(name, 'utf8').trim()).join(''), 'base64');
-  fs.writeFileSync('app.tgz', archive);
-  execFileSync('tar', ['xzf', 'app.tgz'], { stdio: 'inherit' });
+  const files = fs.readdirSync('.')
+    .filter((f) => /^app\d*\.b64$/.test(f))
+    .sort((a, b) => (parseInt(a.replace(/\D/g, '') || '1', 10) - parseInt(b.replace(/\D/g, '') || '1', 10)));
+  let b64 = '';
+  for (const f of files) b64 += fs.readFileSync(f, 'utf8').trim();
+  fs.writeFileSync('app.tgz', Buffer.from(b64, 'base64'));
+  execSync('tar xzf app.tgz', { stdio: 'inherit' });
 }
 
 // Temporary, idempotent migration for the existing FLUENTIX teacher login.
